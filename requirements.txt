@@ -1,3 +1,9 @@
 streamlit
 pandas
 plotly
+matplotlib
+seaborn
+scikit-learn
+numpy
+shap
+imbalanced-learn
