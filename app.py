@@ -133,8 +133,6 @@ footer {
 }
 </style>
 """, unsafe_allow_html=True)
-
-
 # =====================================================
 # 3. MEMBACA DATA
 # =====================================================
@@ -256,7 +254,7 @@ with st.sidebar:
     st.write(f"Total data: **{total:,}**")
     st.write("Sumber: Google Play Store")
     st.write("Aplikasi: MangaToon")
-# =====================================================
+    # =====================================================
 # 6. HEADER
 # =====================================================
 
@@ -401,9 +399,7 @@ if menu == "Overview":
         "Complement Naive Bayes menggunakan skenario tanpa balancing, "
         "sedangkan SVM menggunakan skenario SMOTE."
     )
-
-
-# =====================================================
+    # =====================================================
 # 8. HALAMAN DATASET ULASAN
 # =====================================================
 
@@ -618,9 +614,7 @@ elif menu == "Tren Sentimen":
                 use_container_width=True,
                 hide_index=True
             )
-
-
-# =====================================================
+            # =====================================================
 # 11. HALAMAN PERBANDINGAN BALANCING
 # =====================================================
 
@@ -783,4 +777,506 @@ elif menu == "Evaluasi Model":
 
         laporan = pd.DataFrame({
             "Sentimen": ["Negatif", "Netral", "Positif"],
-            "Precision": [0.8723, 0.7942]
+            "Precision": [0.8723, 0.7942, 0.8407],
+            "Recall": [0.8902, 0.6854, 0.8971],
+            "F1-Score": [0.8812, 0.7358, 0.8680],
+            "Support": [683, 321, 447]
+        })
+
+        judul_cm = "Confusion Matrix Complement Naive Bayes"
+
+    else:
+
+        metrik = {
+            "Accuracy": 87.66,
+            "Precision Macro": 86.57,
+            "Recall Macro": 86.62,
+            "F1-Score Macro": 86.57
+        }
+
+        cm = [
+            [623, 39, 21],
+            [29, 267, 25],
+            [38, 27, 382]
+        ]
+
+        laporan = pd.DataFrame({
+            "Sentimen": ["Negatif", "Netral", "Positif"],
+            "Precision": [0.9029, 0.8018, 0.8925],
+            "Recall": [0.9122, 0.8318, 0.8546],
+            "F1-Score": [0.9075, 0.8165, 0.8731],
+            "Support": [683, 321, 447]
+        })
+
+        judul_cm = "Confusion Matrix SVM + SMOTE"
+
+    # KARTU METRIK
+    c1, c2, c3, c4 = st.columns(4)
+
+    for col, (nama, nilai) in zip(
+        [c1, c2, c3, c4],
+        metrik.items()
+    ):
+        with col:
+            metric_card(
+                nama.upper(),
+                f"{nilai:.2f}%",
+                "Hasil evaluasi model"
+            )
+
+    # GRAFIK METRIK
+    st.markdown("### Grafik Metrik Evaluasi")
+
+    metrik_df = pd.DataFrame({
+        "Metrik": list(metrik.keys()),
+        "Nilai": list(metrik.values())
+    })
+
+    fig = px.bar(
+        metrik_df,
+        x="Metrik",
+        y="Nilai",
+        color="Metrik",
+        text="Nilai",
+        color_discrete_sequence=[
+            "#2563eb",
+            "#0d9488",
+            "#eab308",
+            "#8b5cf6"
+        ]
+    )
+
+    fig.update_traces(
+        texttemplate="%{text:.2f}%",
+        textposition="outside"
+    )
+
+    fig.update_layout(
+        yaxis_title="Nilai (%)",
+        yaxis_range=[0, 100],
+        showlegend=False,
+        height=380
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    # CONFUSION MATRIX
+    st.markdown("### Confusion Matrix")
+
+    labels = ["Negatif", "Netral", "Positif"]
+
+    fig = px.imshow(
+        cm,
+        text_auto=True,
+        color_continuous_scale="Blues",
+        x=labels,
+        y=labels,
+        labels={
+            "x": "Prediksi",
+            "y": "Aktual",
+            "color": "Jumlah"
+        }
+    )
+
+    fig.update_layout(
+        title=judul_cm,
+        height=430
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.caption(
+        "Baris menunjukkan kelas aktual, sedangkan kolom "
+        "menunjukkan kelas hasil prediksi."
+    )
+
+    # CLASSIFICATION REPORT
+    st.markdown("### Classification Report")
+
+    st.dataframe(
+        laporan.style.format({
+            "Precision": "{:.4f}",
+            "Recall": "{:.4f}",
+            "F1-Score": "{:.4f}"
+        }),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.markdown("### Interpretasi Hasil")
+
+    if pilihan == "SVM - SMOTE":
+
+        st.info(
+            "Model SVM dengan SMOTE memperoleh akurasi sebesar "
+            "87,66%. Kelas Negatif memiliki F1-Score sebesar "
+            "0,9075, kelas Netral sebesar 0,8165, dan kelas "
+            "Positif sebesar 0,8731."
+        )
+
+    else:
+
+        st.info(
+            "Model Complement Naive Bayes tanpa balancing "
+            "memperoleh akurasi sebesar 84,70%. Kelas Negatif "
+            "memiliki F1-Score sebesar 0,8812, kelas Netral "
+            "sebesar 0,7358, dan kelas Positif sebesar 0,8680."
+        )
+# =====================================================
+# 13. HALAMAN OPTIMASI OPTUNA
+# =====================================================
+
+elif menu == "Optimasi Optuna":
+
+    header(
+        "Optimasi Hyperparameter Optuna",
+        "Perbandingan hasil optimasi parameter algoritma SVM dan Complement Naive Bayes."
+    )
+
+    hasil_optuna = pd.DataFrame([
+        {
+            "Algoritma": "SVM",
+            "Metode Balancing": "SMOTE",
+            "Parameter Terbaik": "C = 0.9847",
+            "Macro F1 CV": 0.8425,
+            "Accuracy": 87.66,
+            "Precision Macro": 86.57,
+            "Recall Macro": 86.62,
+            "F1-Score Macro": 86.57
+        },
+        {
+            "Algoritma": "SVM",
+            "Metode Balancing": "Tanpa Balancing",
+            "Parameter Terbaik": "C = 0.6905",
+            "Macro F1 CV": 0.8399,
+            "Accuracy": 87.32,
+            "Precision Macro": 86.48,
+            "Recall Macro": 85.60,
+            "F1-Score Macro": 86.01
+        },
+        {
+            "Algoritma": "SVM",
+            "Metode Balancing": "Random Oversampling",
+            "Parameter Terbaik": "C = 0.7801",
+            "Macro F1 CV": 0.8431,
+            "Accuracy": 87.11,
+            "Precision Macro": 85.75,
+            "Recall Macro": 86.25,
+            "F1-Score Macro": 85.97
+        },
+        {
+            "Algoritma": "SVM",
+            "Metode Balancing": "Random Undersampling",
+            "Parameter Terbaik": "C = 1.5865",
+            "Macro F1 CV": 0.8250,
+            "Accuracy": 85.53,
+            "Precision Macro": 84.01,
+            "Recall Macro": 85.35,
+            "F1-Score Macro": 84.48
+        },
+        {
+            "Algoritma": "Complement Naive Bayes",
+            "Metode Balancing": "SMOTE",
+            "Parameter Terbaik": "alpha = 1.3819",
+            "Macro F1 CV": 0.8268,
+            "Accuracy": 85.53,
+            "Precision Macro": 83.73,
+            "Recall Macro": 85.04,
+            "F1-Score Macro": 84.28
+        },
+        {
+            "Algoritma": "Complement Naive Bayes",
+            "Metode Balancing": "Random Undersampling",
+            "Parameter Terbaik": "alpha = 2.0268",
+            "Macro F1 CV": 0.8275,
+            "Accuracy": 84.49,
+            "Precision Macro": 82.74,
+            "Recall Macro": 84.53,
+            "F1-Score Macro": 83.40
+        },
+        {
+            "Algoritma": "Complement Naive Bayes",
+            "Metode Balancing": "Tanpa Balancing",
+            "Parameter Terbaik": "alpha = 0.4764",
+            "Macro F1 CV": 0.8175,
+            "Accuracy": 85.11,
+            "Precision Macro": 84.12,
+            "Recall Macro": 82.87,
+            "F1-Score Macro": 83.27
+        },
+        {
+            "Algoritma": "Complement Naive Bayes",
+            "Metode Balancing": "Random Oversampling",
+            "Parameter Terbaik": "alpha = 2.5256",
+            "Macro F1 CV": 0.8274,
+            "Accuracy": 84.36,
+            "Precision Macro": 82.52,
+            "Recall Macro": 83.91,
+            "F1-Score Macro": 83.09
+        }
+    ])
+
+    # Kartu hasil terbaik
+    terbaik = hasil_optuna.loc[
+        hasil_optuna["F1-Score Macro"].idxmax()
+    ]
+
+    c1, c2, c3 = st.columns(3)
+
+    with c1:
+        metric_card(
+            "ALGORITMA TERBAIK",
+            "SVM",
+            "Support Vector Machine"
+        )
+
+    with c2:
+        metric_card(
+            "METODE BALANCING",
+            "SMOTE",
+            "Hasil pengujian terbaik"
+        )
+
+    with c3:
+        metric_card(
+            "MACRO F1 TESTING",
+            f"{terbaik['F1-Score Macro']:.2f}%",
+            "Nilai tertinggi"
+        )
+
+    st.markdown("### Tabel Hasil Optimasi Optuna")
+
+    st.dataframe(
+        hasil_optuna.style.format({
+            "Macro F1 CV": "{:.4f}",
+            "Accuracy": "{:.2f}%",
+            "Precision Macro": "{:.2f}%",
+            "Recall Macro": "{:.2f}%",
+            "F1-Score Macro": "{:.2f}%"
+        }),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    # Grafik Macro F1
+    st.markdown("### Perbandingan Macro F1 pada Data Testing")
+
+    fig = px.bar(
+        hasil_optuna,
+        x="Metode Balancing",
+        y="F1-Score Macro",
+        color="Algoritma",
+        barmode="group",
+        text="F1-Score Macro",
+        color_discrete_sequence=["#64748b", "#2563eb"],
+        hover_data=["Parameter Terbaik", "Accuracy"]
+    )
+
+    fig.update_traces(
+        texttemplate="%{text:.2f}%",
+        textposition="outside"
+    )
+
+    fig.update_layout(
+        yaxis_title="F1-Score Macro (%)",
+        xaxis_title="Metode Balancing",
+        yaxis_range=[0, 100],
+        height=480
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    # Grafik Accuracy
+    st.markdown("### Perbandingan Accuracy")
+
+    fig = px.bar(
+        hasil_optuna,
+        x="Metode Balancing",
+        y="Accuracy",
+        color="Algoritma",
+        barmode="group",
+        text="Accuracy",
+        color_discrete_sequence=["#64748b", "#2563eb"]
+    )
+
+    fig.update_traces(
+        texttemplate="%{text:.2f}%",
+        textposition="outside"
+    )
+
+    fig.update_layout(
+        yaxis_title="Accuracy (%)",
+        xaxis_title="Metode Balancing",
+        yaxis_range=[0, 100],
+        height=450
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.info(
+        "Berdasarkan hasil optimasi dan pengujian, "
+        "SVM dengan SMOTE memperoleh F1-Score Macro tertinggi "
+        "sebesar 86,57% dan Accuracy sebesar 87,66%."
+    )
+# =====================================================
+# 14. HALAMAN INTERPRETASI SHAP
+# =====================================================
+
+elif menu == "Interpretasi SHAP":
+
+    header(
+        "Interpretasi Model Menggunakan SHAP",
+        "Menampilkan kontribusi fitur kata terhadap prediksi sentimen menggunakan model SVM dengan SMOTE."
+    )
+
+    # Memeriksa ketersediaan file
+    file_shap = [
+        ARTIFACT_DIR / "shap_values.npy",
+        ARTIFACT_DIR / "X_test_tfidf_shap.npz",
+        ARTIFACT_DIR / "fitur_shap.npy"
+    ]
+
+    if not all(file.exists() for file in file_shap):
+
+        st.warning(
+            "File hasil SHAP belum ditemukan. "
+            "Pastikan folder artifacts sudah diletakkan "
+            "di dalam folder proyek dashboard."
+        )
+
+    else:
+
+        # Membaca hasil SHAP
+        shap_data = np.load(
+            ARTIFACT_DIR / "shap_values.npy"
+        )
+
+        X_shap = load_npz(
+            ARTIFACT_DIR / "X_test_tfidf_shap.npz"
+        )
+
+        fitur_shap = np.load(
+            ARTIFACT_DIR / "fitur_shap.npy",
+            allow_pickle=True
+        )
+
+        kelas_sentimen = [
+            "Negatif",
+            "Netral",
+            "Positif"
+        ]
+
+        st.markdown("### Informasi Model")
+
+        c1, c2, c3 = st.columns(3)
+
+        with c1:
+            metric_card(
+                "ALGORITMA",
+                "SVM",
+                "Linear Support Vector Machine"
+            )
+
+        with c2:
+            metric_card(
+                "BALANCING",
+                "SMOTE",
+                "Metode penyeimbangan data"
+            )
+
+        with c3:
+            metric_card(
+                "JUMLAH FITUR",
+                f"{len(fitur_shap):,}",
+                "Fitur TF-IDF"
+            )
+
+        st.markdown("### Informasi Data SHAP")
+
+        st.write(
+            f"Jumlah data yang dianalisis: **{shap_data.shape[0]:,}**"
+        )
+
+        st.write(
+            f"Jumlah fitur: **{shap_data.shape[1]:,}**"
+        )
+
+        st.write(
+            f"Jumlah kelas: **{shap_data.shape[2]}**"
+        )
+
+        st.markdown("---")
+
+        st.markdown("### Visualisasi SHAP Setiap Kelas Sentimen")
+
+        st.markdown("""
+        Grafik berikut menunjukkan kontribusi fitur kata
+        terhadap skor keputusan model pada masing-masing
+        kelas sentimen.
+        """)
+
+        for i, kelas in enumerate(kelas_sentimen):
+
+            with st.expander(
+                f"SHAP Sentimen {kelas}",
+                expanded=(i == 0)
+            ):
+
+                fig, ax = plt.subplots(figsize=(10, 6))
+
+                shap.summary_plot(
+                    shap_data[:, :, i],
+                    X_shap,
+                    feature_names=fitur_shap,
+                    max_display=20,
+                    show=False
+                )
+
+                st.pyplot(
+                    plt.gcf(),
+                    use_container_width=True
+                )
+
+                plt.close()
+
+                st.caption(
+                    f"Grafik menunjukkan 20 fitur teratas "
+                    f"yang berkontribusi terhadap skor kelas {kelas}."
+                )
+
+        st.markdown("---")
+
+        st.markdown("### Penjelasan Interpretasi SHAP")
+
+        st.markdown("""
+        - **Nilai SHAP positif:** fitur mendorong skor keputusan
+          model ke arah kelas yang sedang dianalisis.
+        - **Nilai SHAP negatif:** fitur menurunkan skor keputusan
+          model untuk kelas tersebut.
+        - **Warna merah:** nilai fitur TF-IDF relatif tinggi.
+        - **Warna biru:** nilai fitur TF-IDF relatif rendah.
+
+        Interpretasi nilai SHAP harus disesuaikan dengan kelas
+        yang sedang ditampilkan. Nilai SHAP positif pada kelas
+        Negatif, misalnya, berarti fitur tersebut mendorong
+        keputusan model ke kelas Negatif, bukan Positif.
+        """)
+
+# =====================================================
+# 13. FOOTER
+# =====================================================
+
+st.markdown("---")
+
+st.markdown(
+    """
+    <div style="text-align:center;color:#94a3b8;font-size:12px;padding:10px;">
+        MangaToon Sentiment Analysis Dashboard
+        <br>
+        Analisis Sentimen Komentar Pengguna Aplikasi MangaToon
+        <br>
+        Google Play Store
+    </div>
+    """,
+    unsafe_allow_html=True
+    )
