@@ -783,4 +783,4 @@ elif menu == "Evaluasi Model":
 
         laporan = pd.DataFrame({
             "Sentimen": ["Negatif", "Netral", "Positif"],
-            "Precision": [0.8723, 0.7942
+            "Precision": [0.8723, 0.7942]
